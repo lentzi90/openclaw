@@ -6,7 +6,9 @@ import type { RuntimeEnv } from "../../runtime.js";
 const mocks = vi.hoisted(() => ({
   clackCancel: vi.fn(),
   clackConfirm: vi.fn(),
-  clackIsCancel: vi.fn((value: unknown) => value === Symbol.for("clack:cancel")),
+  clackIsCancel: vi.fn(
+    (value: unknown) => value === Symbol.for("clack:cancel"),
+  ),
   clackSelect: vi.fn(),
   clackText: vi.fn(),
   resolveDefaultAgentId: vi.fn(),
@@ -121,7 +123,8 @@ vi.mock("../auth-token.js", () => ({
 }));
 
 vi.mock("../provider-auth-helpers.js", () => {
-  const normalize = (value: string | undefined) => value?.trim().toLowerCase() ?? "";
+  const normalize = (value: string | undefined) =>
+    value?.trim().toLowerCase() ?? "";
   const isRecord = (value: unknown): value is Record<string, unknown> =>
     Boolean(value && typeof value === "object" && !Array.isArray(value));
   const mergePatch = <T>(base: T, patch: unknown): T => {
@@ -136,16 +139,18 @@ vi.mock("../provider-auth-helpers.js", () => {
   };
 
   return {
-    resolveProviderMatch: vi.fn((providers: ProviderPlugin[], rawProvider?: string) => {
-      const requested = normalize(rawProvider);
-      return (
-        providers.find((provider) => normalize(provider.id) === requested) ??
-        providers.find((provider) =>
-          provider.aliases?.some((alias) => normalize(alias) === requested),
-        ) ??
-        null
-      );
-    }),
+    resolveProviderMatch: vi.fn(
+      (providers: ProviderPlugin[], rawProvider?: string) => {
+        const requested = normalize(rawProvider);
+        return (
+          providers.find((provider) => normalize(provider.id) === requested) ??
+          providers.find((provider) =>
+            provider.aliases?.some((alias) => normalize(alias) === requested),
+          ) ??
+          null
+        );
+      },
+    ),
     pickAuthMethod: vi.fn((provider: ProviderPlugin, rawMethod?: string) => {
       const requested = normalize(rawMethod);
       return (
@@ -155,13 +160,18 @@ vi.mock("../provider-auth-helpers.js", () => {
       );
     }),
     applyProviderAuthConfigPatch: vi.fn(
-      (cfg: OpenClawConfig, patch: unknown, options?: { replaceDefaultModels?: boolean }) => {
+      (
+        cfg: OpenClawConfig,
+        patch: unknown,
+        options?: { replaceDefaultModels?: boolean },
+      ) => {
         const merged = mergePatch(cfg, patch);
         if (!options?.replaceDefaultModels) {
           return merged;
         }
-        const patchModels = (patch as { agents?: { defaults?: { models?: unknown } } })?.agents
-          ?.defaults?.models;
+        const patchModels = (
+          patch as { agents?: { defaults?: { models?: unknown } } }
+        )?.agents?.defaults?.models;
         return isRecord(patchModels)
           ? {
               ...merged,
@@ -199,8 +209,11 @@ vi.mock("../provider-auth-helpers.js", () => {
   };
 });
 
-const { modelsAuthLoginCommand, modelsAuthPasteTokenCommand, modelsAuthSetupTokenCommand } =
-  await import("./auth.js");
+const {
+  modelsAuthLoginCommand,
+  modelsAuthPasteTokenCommand,
+  modelsAuthSetupTokenCommand,
+} = await import("./auth.js");
 
 function createRuntime(): RuntimeEnv {
   return {
@@ -213,7 +226,10 @@ function createRuntime(): RuntimeEnv {
 function withInteractiveStdin() {
   const stdin = process.stdin as NodeJS.ReadStream & { isTTY?: boolean };
   const hadOwnIsTTY = Object.prototype.hasOwnProperty.call(stdin, "isTTY");
-  const previousIsTTYDescriptor = Object.getOwnPropertyDescriptor(stdin, "isTTY");
+  const previousIsTTYDescriptor = Object.getOwnPropertyDescriptor(
+    stdin,
+    "isTTY",
+  );
   Object.defineProperty(stdin, "isTTY", {
     configurable: true,
     enumerable: true,
@@ -270,7 +286,9 @@ describe("modelsAuthLoginCommand", () => {
     mocks.resolveDefaultAgentId.mockReturnValue("main");
     mocks.resolveAgentDir.mockReturnValue("/tmp/openclaw/agents/main");
     mocks.resolveAgentWorkspaceDir.mockReturnValue("/tmp/openclaw/workspace");
-    mocks.resolveDefaultAgentWorkspaceDir.mockReturnValue("/tmp/openclaw/workspace");
+    mocks.resolveDefaultAgentWorkspaceDir.mockReturnValue(
+      "/tmp/openclaw/workspace",
+    );
     mocks.isRemoteEnvironment.mockReturnValue(false);
     mocks.loadValidConfigOrThrow.mockImplementation(async () => currentConfig);
     mocks.updateConfig.mockImplementation(
@@ -307,7 +325,10 @@ describe("modelsAuthLoginCommand", () => {
         run: runProviderAuth as ProviderPlugin["auth"][number]["run"],
       }),
     ]);
-    mocks.loadAuthProfileStoreForRuntime.mockReturnValue({ profiles: {}, usageStats: {} });
+    mocks.loadAuthProfileStoreForRuntime.mockReturnValue({
+      profiles: {},
+      usageStats: {},
+    });
     mocks.listProfilesForProvider.mockReturnValue([]);
     mocks.clearAuthProfileCooldown.mockResolvedValue(undefined);
   });
@@ -335,19 +356,23 @@ describe("modelsAuthLoginCommand", () => {
       },
     };
     mocks.loadAuthProfileStoreForRuntime.mockReturnValue(fakeStore);
-    mocks.listProfilesForProvider.mockReturnValue(["openai-codex:user@example.com"]);
+    mocks.listProfilesForProvider.mockReturnValue([
+      "openai-codex:user@example.com",
+    ]);
 
     await modelsAuthLoginCommand({ provider: "openai-codex" }, runtime);
 
-    expect(mocks.loadAuthProfileStoreForRuntime).toHaveBeenCalledWith("/tmp/openclaw/agents/main");
+    expect(mocks.loadAuthProfileStoreForRuntime).toHaveBeenCalledWith(
+      "/tmp/openclaw/agents/main",
+    );
     expect(mocks.clearAuthProfileCooldown).toHaveBeenCalledWith({
       store: fakeStore,
       profileId: "openai-codex:user@example.com",
       agentDir: "/tmp/openclaw/agents/main",
     });
-    expect(mocks.clearAuthProfileCooldown.mock.invocationCallOrder[0]).toBeLessThan(
-      runProviderAuth.mock.invocationCallOrder[0],
-    );
+    expect(
+      mocks.clearAuthProfileCooldown.mock.invocationCallOrder[0],
+    ).toBeLessThan(runProviderAuth.mock.invocationCallOrder[0]);
     expect(runProviderAuth).toHaveBeenCalledOnce();
     expect(mocks.upsertAuthProfile).toHaveBeenCalledWith({
       profileId: "openai-codex:user@example.com",
@@ -357,7 +382,9 @@ describe("modelsAuthLoginCommand", () => {
       }),
       agentDir: "/tmp/openclaw/agents/main",
     });
-    expect(lastUpdatedConfig?.auth?.profiles?.["openai-codex:user@example.com"]).toMatchObject({
+    expect(
+      lastUpdatedConfig?.auth?.profiles?.["openai-codex:user@example.com"],
+    ).toMatchObject({
       provider: "openai-codex",
       mode: "oauth",
     });
@@ -430,7 +457,9 @@ describe("modelsAuthLoginCommand", () => {
     expect(lastUpdatedConfig?.agents?.defaults?.models).toEqual({
       "claude-cli/claude-sonnet-4-6": {},
     });
-    expect(runtime.log).toHaveBeenCalledWith("Default model set to claude-cli/claude-sonnet-4-6");
+    expect(runtime.log).toHaveBeenCalledWith(
+      "Default model set to claude-cli/claude-sonnet-4-6",
+    );
   });
 
   it("runs the requested anthropic cli auth method with the full login context", async () => {
@@ -460,7 +489,10 @@ describe("modelsAuthLoginCommand", () => {
       expect(ctx.config).toEqual(currentConfig);
       expect(ctx.agentDir).toBe("/tmp/openclaw/agents/main");
       expect(ctx.workspaceDir).toBe("/tmp/openclaw/workspace");
-      expect(ctx.prompter).toMatchObject({ note, select: expect.any(Function) });
+      expect(ctx.prompter).toMatchObject({
+        note,
+        select: expect.any(Function),
+      });
       expect(ctx.runtime).toBe(runtime);
       expect(ctx.env).toBe(process.env);
       expect(ctx.allowSecretRefPrompt).toBe(false);
@@ -514,7 +546,10 @@ describe("modelsAuthLoginCommand", () => {
       },
     };
     mocks.loadAuthProfileStoreForRuntime.mockReturnValue(fakeStore);
-    mocks.listProfilesForProvider.mockReturnValue(["anthropic:claude-cli", "anthropic:legacy"]);
+    mocks.listProfilesForProvider.mockReturnValue([
+      "anthropic:claude-cli",
+      "anthropic:legacy",
+    ]);
     mocks.resolvePluginProviders.mockReturnValue([
       {
         id: "anthropic",
@@ -576,7 +611,9 @@ describe("modelsAuthLoginCommand", () => {
       ].join("\n"),
       "Provider notes",
     );
-    expect(runtime.log).toHaveBeenCalledWith("Default model set to claude-cli/claude-sonnet-4-6");
+    expect(runtime.log).toHaveBeenCalledWith(
+      "Default model set to claude-cli/claude-sonnet-4-6",
+    );
   });
 
   it("preserves other providers' allowlist entries on an openai-codex OAuth login", async () => {
@@ -602,7 +639,9 @@ describe("modelsAuthLoginCommand", () => {
           },
         },
       ],
-      configPatch: { agents: { defaults: { models: { "openai-codex/gpt-5.4": {} } } } },
+      configPatch: {
+        agents: { defaults: { models: { "openai-codex/gpt-5.4": {} } } },
+      },
       defaultModel: "openai-codex/gpt-5.4",
     });
 
@@ -625,7 +664,9 @@ describe("modelsAuthLoginCommand", () => {
   it("reports loaded plugin providers when requested provider is unavailable", async () => {
     const runtime = createRuntime();
 
-    await expect(modelsAuthLoginCommand({ provider: "anthropic" }, runtime)).rejects.toThrow(
+    await expect(
+      modelsAuthLoginCommand({ provider: "anthropic" }, runtime),
+    ).rejects.toThrow(
       'Unknown provider "anthropic". Loaded providers: openai-codex. Verify plugins via `openclaw plugins list --json`.',
     );
   });
@@ -640,11 +681,13 @@ describe("modelsAuthLoginCommand", () => {
     try {
       const cancelSymbol = Symbol.for("clack:cancel");
       mocks.clackText.mockResolvedValue(cancelSymbol);
-      mocks.clackIsCancel.mockImplementation((value: unknown) => value === cancelSymbol);
-
-      await expect(modelsAuthPasteTokenCommand({ provider: "openai" }, runtime)).rejects.toThrow(
-        "exit:0",
+      mocks.clackIsCancel.mockImplementation(
+        (value: unknown) => value === cancelSymbol,
       );
+
+      await expect(
+        modelsAuthPasteTokenCommand({ provider: "openai" }, runtime),
+      ).rejects.toThrow("exit:0");
 
       expect(mocks.upsertAuthProfile).not.toHaveBeenCalled();
       expect(mocks.updateConfig).not.toHaveBeenCalled();
@@ -680,6 +723,104 @@ describe("modelsAuthLoginCommand", () => {
     );
   });
 
+  it("accepts --token flag and skips interactive prompt", async () => {
+    const runtime = createRuntime();
+
+    await modelsAuthPasteTokenCommand(
+      { provider: "openai", token: "tok-from-flag" },
+      runtime,
+    );
+
+    expect(mocks.clackText).not.toHaveBeenCalled();
+    expect(mocks.upsertAuthProfile).toHaveBeenCalledWith({
+      profileId: "openai:manual",
+      credential: {
+        type: "token",
+        provider: "openai",
+        token: "tok-from-flag",
+      },
+      agentDir: "/tmp/openclaw/agents/main",
+    });
+  });
+
+  it("reads token from OPENCLAW_PASTE_TOKEN env var", async () => {
+    const runtime = createRuntime();
+    const prev = process.env.OPENCLAW_PASTE_TOKEN;
+    process.env.OPENCLAW_PASTE_TOKEN = "tok-from-env";
+    try {
+      await modelsAuthPasteTokenCommand({ provider: "openai" }, runtime);
+
+      expect(mocks.clackText).not.toHaveBeenCalled();
+      expect(mocks.upsertAuthProfile).toHaveBeenCalledWith({
+        profileId: "openai:manual",
+        credential: {
+          type: "token",
+          provider: "openai",
+          token: "tok-from-env",
+        },
+        agentDir: "/tmp/openclaw/agents/main",
+      });
+    } finally {
+      if (prev === undefined) {
+        delete process.env.OPENCLAW_PASTE_TOKEN;
+      } else {
+        process.env.OPENCLAW_PASTE_TOKEN = prev;
+      }
+    }
+  });
+
+  it("--token flag takes priority over OPENCLAW_PASTE_TOKEN env var", async () => {
+    const runtime = createRuntime();
+    const prev = process.env.OPENCLAW_PASTE_TOKEN;
+    process.env.OPENCLAW_PASTE_TOKEN = "tok-from-env";
+    try {
+      await modelsAuthPasteTokenCommand(
+        { provider: "openai", token: "tok-from-flag" },
+        runtime,
+      );
+
+      expect(mocks.upsertAuthProfile).toHaveBeenCalledWith(
+        expect.objectContaining({
+          credential: expect.objectContaining({ token: "tok-from-flag" }),
+        }),
+      );
+    } finally {
+      if (prev === undefined) {
+        delete process.env.OPENCLAW_PASTE_TOKEN;
+      } else {
+        process.env.OPENCLAW_PASTE_TOKEN = prev;
+      }
+    }
+  });
+
+  it("throws when no TTY and no --token or env var", async () => {
+    const runtime = createRuntime();
+    restoreStdin?.();
+    restoreStdin = null;
+    const stdin = process.stdin as NodeJS.ReadStream & { isTTY?: boolean };
+    const hadOwnIsTTY = Object.prototype.hasOwnProperty.call(stdin, "isTTY");
+    const previousDescriptor = Object.getOwnPropertyDescriptor(stdin, "isTTY");
+    Object.defineProperty(stdin, "isTTY", {
+      configurable: true,
+      enumerable: true,
+      get: () => false,
+    });
+    try {
+      await expect(
+        modelsAuthPasteTokenCommand({ provider: "openai" }, runtime),
+      ).rejects.toThrow(
+        "No token provided. Use --token <value>, --token - (stdin), or set OPENCLAW_PASTE_TOKEN.",
+      );
+      expect(mocks.upsertAuthProfile).not.toHaveBeenCalled();
+    } finally {
+      if (previousDescriptor) {
+        Object.defineProperty(stdin, "isTTY", previousDescriptor);
+      } else if (!hadOwnIsTTY) {
+        delete (stdin as { isTTY?: boolean }).isTTY;
+      }
+    }
+  });
+
   it("runs token auth for any token-capable provider plugin", async () => {
     const runtime = createRuntime();
     const runTokenAuth = vi.fn().mockResolvedValue({
@@ -709,7 +850,10 @@ describe("modelsAuthLoginCommand", () => {
       },
     ]);
 
-    await modelsAuthSetupTokenCommand({ provider: "moonshot", yes: true }, runtime);
+    await modelsAuthSetupTokenCommand(
+      { provider: "moonshot", yes: true },
+      runtime,
+    );
 
     expect(runTokenAuth).toHaveBeenCalledOnce();
     expect(mocks.upsertAuthProfile).toHaveBeenCalledWith({

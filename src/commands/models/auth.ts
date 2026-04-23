@@ -10,7 +10,10 @@ import {
   resolveAgentWorkspaceDir,
   resolveDefaultAgentId,
 } from "../../agents/agent-scope.js";
-import { listProfilesForProvider, upsertAuthProfile } from "../../agents/auth-profiles/profiles.js";
+import {
+  listProfilesForProvider,
+  upsertAuthProfile,
+} from "../../agents/auth-profiles/profiles.js";
 import { loadAuthProfileStoreForRuntime } from "../../agents/auth-profiles/store.js";
 import type { AuthProfileCredential } from "../../agents/auth-profiles/types.js";
 import { clearAuthProfileCooldown } from "../../agents/auth-profiles/usage.js";
@@ -32,7 +35,10 @@ import {
   normalizeOptionalString,
   normalizeStringifiedOptionalString,
 } from "../../shared/string-coerce.js";
-import { stylePromptHint, stylePromptMessage } from "../../terminal/prompt-style.js";
+import {
+  stylePromptHint,
+  stylePromptMessage,
+} from "../../terminal/prompt-style.js";
 import { createClackPrompter } from "../../wizard/clack-prompter.js";
 import { validateAnthropicSetupToken } from "../auth-token.js";
 import { isRemoteEnvironment } from "../oauth-env.js";
@@ -73,13 +79,28 @@ const select = async <T>(params: Parameters<typeof clackSelect<T>>[0]) =>
       ...params,
       message: stylePromptMessage(params.message),
       options: params.options.map((opt) =>
-        opt.hint === undefined ? opt : { ...opt, hint: stylePromptHint(opt.hint) },
+        opt.hint === undefined
+          ? opt
+          : { ...opt, hint: stylePromptHint(opt.hint) },
       ),
     }),
   );
 
 function resolveDefaultTokenProfileId(provider: string): string {
   return `${normalizeProviderId(provider)}:manual`;
+}
+
+/** Read a token from stdin when piped (non-TTY). */
+async function readStdinToken(): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    process.stdin.on("data", (chunk: Buffer) => chunks.push(chunk));
+    process.stdin.on("end", () =>
+      resolve(Buffer.concat(chunks).toString("utf8")),
+    );
+    process.stdin.on("error", reject);
+    process.stdin.resume();
+  });
 }
 
 type ResolvedModelsAuthContext = {
@@ -89,7 +110,9 @@ type ResolvedModelsAuthContext = {
   providers: ProviderPlugin[];
 };
 
-function listProvidersWithAuthMethods(providers: ProviderPlugin[]): ProviderPlugin[] {
+function listProvidersWithAuthMethods(
+  providers: ProviderPlugin[],
+): ProviderPlugin[] {
   return providers.filter((provider) => provider.auth.length > 0);
 }
 
@@ -97,8 +120,12 @@ function listTokenAuthMethods(provider: ProviderPlugin): ProviderAuthMethod[] {
   return provider.auth.filter((method) => method.kind === "token");
 }
 
-function listProvidersWithTokenMethods(providers: ProviderPlugin[]): ProviderPlugin[] {
-  return providers.filter((provider) => listTokenAuthMethods(provider).length > 0);
+function listProvidersWithTokenMethods(
+  providers: ProviderPlugin[],
+): ProviderPlugin[] {
+  return providers.filter(
+    (provider) => listTokenAuthMethods(provider).length > 0,
+  );
 }
 
 async function resolveModelsAuthContext(params?: {
@@ -108,7 +135,8 @@ async function resolveModelsAuthContext(params?: {
   const defaultAgentId = resolveDefaultAgentId(config);
   const agentDir = resolveAgentDir(config, defaultAgentId);
   const workspaceDir =
-    resolveAgentWorkspaceDir(config, defaultAgentId) ?? resolveDefaultAgentWorkspaceDir();
+    resolveAgentWorkspaceDir(config, defaultAgentId) ??
+    resolveDefaultAgentWorkspaceDir();
   const providers = resolvePluginProviders({
     config,
     workspaceDir,
@@ -164,7 +192,8 @@ function resolveTokenMethodOrThrow(
     if (matched && matched.kind === "token") {
       return matched;
     }
-    const available = tokenMethods.map((method) => method.id).join(", ") || "(none)";
+    const available =
+      tokenMethods.map((method) => method.id).join(", ") || "(none)";
     throw new Error(
       `Unknown token auth method "${rawMethod}" for provider "${provider.id}". Available token methods: ${available}.`,
     );
@@ -177,7 +206,10 @@ async function pickProviderAuthMethod(params: {
   requestedMethod?: string;
   prompter: ReturnType<typeof createClackPrompter>;
 }) {
-  const requestedMethod = pickAuthMethod(params.provider, params.requestedMethod);
+  const requestedMethod = pickAuthMethod(
+    params.provider,
+    params.requestedMethod,
+  );
   if (requestedMethod) {
     return requestedMethod;
   }
@@ -193,7 +225,9 @@ async function pickProviderAuthMethod(params: {
         hint: method.hint,
       })),
     })
-    .then((id) => params.provider.auth.find((method) => method.id === id) ?? null);
+    .then(
+      (id) => params.provider.auth.find((method) => method.id === id) ?? null,
+    );
 }
 
 async function pickProviderTokenMethod(params: {
@@ -201,7 +235,10 @@ async function pickProviderTokenMethod(params: {
   requestedMethod?: string;
   prompter: ReturnType<typeof createClackPrompter>;
 }) {
-  const explicitTokenMethod = resolveTokenMethodOrThrow(params.provider, params.requestedMethod);
+  const explicitTokenMethod = resolveTokenMethodOrThrow(
+    params.provider,
+    params.requestedMethod,
+  );
   if (explicitTokenMethod) {
     return explicitTokenMethod;
   }
@@ -209,7 +246,9 @@ async function pickProviderTokenMethod(params: {
   if (tokenMethods.length === 0) {
     return null;
   }
-  const setupTokenMethod = tokenMethods.find((method) => method.id === "setup-token");
+  const setupTokenMethod = tokenMethods.find(
+    (method) => method.id === "setup-token",
+  );
   if (setupTokenMethod) {
     return setupTokenMethod;
   }
@@ -277,7 +316,10 @@ async function persistProviderAuthResult(params: {
     );
   }
   if (params.result.notes && params.result.notes.length > 0) {
-    await params.prompter.note(params.result.notes.join("\n"), "Provider notes");
+    await params.prompter.note(
+      params.result.notes.join("\n"),
+      "Provider notes",
+    );
   }
 }
 
@@ -307,7 +349,8 @@ async function runProviderAuthMethod(params: {
       await openUrl(url);
     },
     oauth: {
-      createVpsAwareHandlers: (runtimeParams) => createVpsAwareOAuthHandlers(runtimeParams),
+      createVpsAwareHandlers: (runtimeParams) =>
+        createVpsAwareOAuthHandlers(runtimeParams),
     },
   });
 
@@ -328,9 +371,10 @@ export async function modelsAuthSetupTokenCommand(
     throw new Error("setup-token requires an interactive TTY.");
   }
 
-  const { config, agentDir, workspaceDir, providers } = await resolveModelsAuthContext({
-    requestedProvider: opts.provider,
-  });
+  const { config, agentDir, workspaceDir, providers } =
+    await resolveModelsAuthContext({
+      requestedProvider: opts.provider,
+    });
   const tokenProviders = listProvidersWithTokenMethods(providers);
   if (tokenProviders.length === 0) {
     throw new Error(
@@ -339,7 +383,9 @@ export async function modelsAuthSetupTokenCommand(
   }
 
   const provider =
-    resolveRequestedProviderOrThrow(tokenProviders, opts.provider) ?? tokenProviders[0] ?? null;
+    resolveRequestedProviderOrThrow(tokenProviders, opts.provider) ??
+    tokenProviders[0] ??
+    null;
   if (!provider) {
     throw new Error("No token-capable provider is available.");
   }
@@ -357,7 +403,9 @@ export async function modelsAuthSetupTokenCommand(
   const prompter = createClackPrompter();
   const method = await pickProviderTokenMethod({ provider, prompter });
   if (!method) {
-    throw new Error(`Provider "${provider.id}" does not expose a token auth method.`);
+    throw new Error(
+      `Provider "${provider.id}" does not expose a token auth method.`,
+    );
   }
 
   await runProviderAuthMethod({
@@ -376,6 +424,7 @@ export async function modelsAuthPasteTokenCommand(
     provider?: string;
     profileId?: string;
     expiresIn?: string;
+    token?: string;
   },
   runtime: RuntimeEnv,
 ) {
@@ -386,31 +435,57 @@ export async function modelsAuthPasteTokenCommand(
   }
   const provider = normalizeProviderId(rawProvider);
   const profileId =
-    normalizeOptionalString(opts.profileId) || resolveDefaultTokenProfileId(provider);
+    normalizeOptionalString(opts.profileId) ||
+    resolveDefaultTokenProfileId(provider);
 
-  const tokenInput = await text({
-    message: `Paste token for ${provider}`,
-    validate: (value) => {
-      const trimmed = value?.trim();
-      if (!trimmed) {
-        return "Required";
-      }
-      if (provider === "anthropic") {
-        return validateAnthropicSetupToken(trimmed.replaceAll(/\s+/g, ""));
-      }
-      return undefined;
-    },
-  });
-  const token =
-    provider === "anthropic"
-      ? tokenInput.replaceAll(/\s+/g, "").trim()
-      : (normalizeOptionalString(tokenInput) ?? "");
+  let token: string;
+
+  if (opts.token && opts.token !== "-") {
+    // Highest priority: explicit --token value
+    token = opts.token.trim();
+  } else if (opts.token === "-") {
+    // Read from stdin pipe
+    token = (await readStdinToken()).trim();
+  } else if (process.env.OPENCLAW_PASTE_TOKEN?.trim()) {
+    // Environment variable fallback
+    token = process.env.OPENCLAW_PASTE_TOKEN.trim();
+  } else if (process.stdin.isTTY) {
+    // Interactive prompt fallback (keep the existing validation)
+    const tokenInput = await text({
+      message: `Paste token for ${provider}`,
+      validate: (value) => {
+        const trimmed = value?.trim();
+        if (!trimmed) {
+          return "Required";
+        }
+        if (provider === "anthropic") {
+          return validateAnthropicSetupToken(trimmed.replaceAll(/\s+/g, ""));
+        }
+        return undefined;
+      },
+    });
+    token =
+      provider === "anthropic"
+        ? tokenInput.replaceAll(/\s+/g, "").trim()
+        : (normalizeOptionalString(tokenInput) ?? "");
+  } else {
+    throw new Error(
+      "No token provided. Use --token <value>, --token - (stdin), or set OPENCLAW_PASTE_TOKEN.",
+    );
+  }
+
+  if (!token) {
+    throw new Error("Token is empty.");
+  }
 
   const expires = normalizeStringifiedOptionalString(opts.expiresIn)
     ? Date.now() +
-      parseDurationMs(normalizeStringifiedOptionalString(opts.expiresIn) ?? "", {
-        defaultUnit: "d",
-      })
+      parseDurationMs(
+        normalizeStringifiedOptionalString(opts.expiresIn) ?? "",
+        {
+          defaultUnit: "d",
+        },
+      )
     : undefined;
 
   upsertAuthProfile({
@@ -424,19 +499,27 @@ export async function modelsAuthPasteTokenCommand(
     agentDir,
   });
 
-  await updateConfig((cfg) => applyAuthProfileConfig(cfg, { profileId, provider, mode: "token" }));
+  await updateConfig((cfg) =>
+    applyAuthProfileConfig(cfg, { profileId, provider, mode: "token" }),
+  );
 
   logConfigUpdated(runtime);
   runtime.log(`Auth profile: ${profileId} (${provider}/token)`);
   if (provider === "anthropic") {
     runtime.log("Anthropic setup-token auth is supported in OpenClaw.");
-    runtime.log("OpenClaw prefers Claude CLI reuse when it is available on the host.");
+    runtime.log(
+      "OpenClaw prefers Claude CLI reuse when it is available on the host.",
+    );
     runtime.log("Anthropic staff told us this OpenClaw path is allowed again.");
   }
 }
 
-export async function modelsAuthAddCommand(_opts: Record<string, never>, runtime: RuntimeEnv) {
-  const { config, agentDir, workspaceDir, providers } = await resolveModelsAuthContext();
+export async function modelsAuthAddCommand(
+  _opts: Record<string, never>,
+  runtime: RuntimeEnv,
+) {
+  const { config, agentDir, workspaceDir, providers } =
+    await resolveModelsAuthContext();
   const tokenProviders = listProvidersWithTokenMethods(providers);
 
   const provider = await select({
@@ -445,7 +528,9 @@ export async function modelsAuthAddCommand(_opts: Record<string, never>, runtime
       ...tokenProviders.map((providerPlugin) => ({
         value: providerPlugin.id,
         label: providerPlugin.id,
-        hint: providerPlugin.docsPath ? `Docs: ${providerPlugin.docsPath}` : undefined,
+        hint: providerPlugin.docsPath
+          ? `Docs: ${providerPlugin.docsPath}`
+          : undefined,
       })),
       { value: "custom", label: "custom (type provider id)" },
     ],
@@ -462,7 +547,9 @@ export async function modelsAuthAddCommand(_opts: Record<string, never>, runtime
       : provider;
 
   const providerPlugin =
-    provider === "custom" ? null : resolveRequestedProviderOrThrow(tokenProviders, providerId);
+    provider === "custom"
+      ? null
+      : resolveRequestedProviderOrThrow(tokenProviders, providerId);
   if (providerPlugin) {
     const tokenMethods = listTokenAuthMethods(providerPlugin);
     const methodId =
@@ -481,7 +568,9 @@ export async function modelsAuthAddCommand(_opts: Record<string, never>, runtime
         : "paste";
     if (methodId !== "paste") {
       const prompter = createClackPrompter();
-      const method = tokenMethods.find((candidate) => candidate.id === methodId);
+      const method = tokenMethods.find(
+        (candidate) => candidate.id === methodId,
+      );
       if (!method) {
         throw new Error(`Unknown token auth method "${methodId}".`);
       }
@@ -528,7 +617,10 @@ export async function modelsAuthAddCommand(_opts: Record<string, never>, runtime
       ).trim()
     : undefined;
 
-  await modelsAuthPasteTokenCommand({ provider: providerId, profileId, expiresIn }, runtime);
+  await modelsAuthPasteTokenCommand(
+    { provider: providerId, profileId, expiresIn },
+    runtime,
+  );
 }
 
 type LoginOptions = {
@@ -544,7 +636,10 @@ type LoginOptions = {
  * stale `auth_permanent` / `billing` lockouts should not persist across
  * a deliberate re-authentication attempt.
  */
-async function clearStaleProfileLockouts(provider: string, agentDir: string): Promise<void> {
+async function clearStaleProfileLockouts(
+  provider: string,
+  agentDir: string,
+): Promise<void> {
   try {
     const store = loadAuthProfileStoreForRuntime(agentDir);
     const profileIds = listProfilesForProvider(store, provider);
@@ -563,7 +658,9 @@ export function resolveRequestedLoginProviderOrThrow(
   return resolveRequestedProviderOrThrow(providers, rawProvider);
 }
 
-function credentialMode(credential: AuthProfileCredential): "api_key" | "oauth" | "token" {
+function credentialMode(
+  credential: AuthProfileCredential,
+): "api_key" | "oauth" | "token" {
   if (credential.type === "api_key") {
     return "api_key";
   }
@@ -573,7 +670,10 @@ function credentialMode(credential: AuthProfileCredential): "api_key" | "oauth" 
   return "oauth";
 }
 
-function maybeLogOpenAICodexNativeSearchTip(runtime: RuntimeEnv, providerId: string) {
+function maybeLogOpenAICodexNativeSearchTip(
+  runtime: RuntimeEnv,
+  providerId: string,
+) {
   if (providerId !== "openai-codex") {
     return;
   }
@@ -581,14 +681,18 @@ function maybeLogOpenAICodexNativeSearchTip(runtime: RuntimeEnv, providerId: str
     "Tip: Codex-capable models can use native Codex web search. Enable it with openclaw configure --section web (recommended mode: cached). Docs: https://docs.openclaw.ai/tools/web",
   );
 }
-export async function modelsAuthLoginCommand(opts: LoginOptions, runtime: RuntimeEnv) {
+export async function modelsAuthLoginCommand(
+  opts: LoginOptions,
+  runtime: RuntimeEnv,
+) {
   if (!process.stdin.isTTY) {
     throw new Error("models auth login requires an interactive TTY.");
   }
 
-  const { config, agentDir, workspaceDir, providers } = await resolveModelsAuthContext({
-    requestedProvider: opts.provider,
-  });
+  const { config, agentDir, workspaceDir, providers } =
+    await resolveModelsAuthContext({
+      requestedProvider: opts.provider,
+    });
   const prompter = createClackPrompter();
   const authProviders = listProvidersWithAuthMethods(providers);
   if (authProviders.length === 0) {
@@ -597,7 +701,10 @@ export async function modelsAuthLoginCommand(opts: LoginOptions, runtime: Runtim
     );
   }
 
-  const requestedProvider = resolveRequestedLoginProviderOrThrow(authProviders, opts.provider);
+  const requestedProvider = resolveRequestedLoginProviderOrThrow(
+    authProviders,
+    opts.provider,
+  );
   const selectedProvider =
     requestedProvider ??
     (await prompter
@@ -612,7 +719,9 @@ export async function modelsAuthLoginCommand(opts: LoginOptions, runtime: Runtim
       .then((id) => resolveProviderMatch(authProviders, id)));
 
   if (!selectedProvider) {
-    throw new Error("Unknown provider. Use --provider <id> to pick a provider plugin.");
+    throw new Error(
+      "Unknown provider. Use --provider <id> to pick a provider plugin.",
+    );
   }
   const chosenMethod = await pickProviderAuthMethod({
     provider: selectedProvider,

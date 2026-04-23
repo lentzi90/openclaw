@@ -1,9 +1,15 @@
 import type { Command } from "commander";
-import { modelsListCommand, modelsStatusCommand } from "../commands/models/list.js";
+import {
+  modelsListCommand,
+  modelsStatusCommand,
+} from "../commands/models/list.js";
 import { defaultRuntime } from "../runtime.js";
 import { formatDocsLink } from "../terminal/links.js";
 import { theme } from "../terminal/theme.js";
-import { resolveOptionFromCommand, runCommandWithRuntime } from "./cli-utils.js";
+import {
+  resolveOptionFromCommand,
+  runCommandWithRuntime,
+} from "./cli-utils.js";
 
 function runModelsCommand(action: () => Promise<void>) {
   return runCommandWithRuntime(defaultRuntime, action);
@@ -13,8 +19,16 @@ export function registerModelsCli(program: Command) {
   const models = program
     .command("models")
     .description("Model discovery, scanning, and configuration")
-    .option("--status-json", "Output JSON (alias for `models status --json`)", false)
-    .option("--status-plain", "Plain output (alias for `models status --plain`)", false)
+    .option(
+      "--status-json",
+      "Output JSON (alias for `models status --json`)",
+      false,
+    )
+    .option(
+      "--status-plain",
+      "Plain output (alias for `models status --plain`)",
+      false,
+    )
     .option(
       "--agent <id>",
       "Agent id to inspect (overrides OPENCLAW_AGENT_DIR/PI_CODING_AGENT_DIR)",
@@ -55,7 +69,11 @@ export function registerModelsCli(program: Command) {
       "--probe-profile <id>",
       "Only probe specific auth profile ids (repeat or comma-separated)",
       (value, previous) => {
-        const next = Array.isArray(previous) ? previous : previous ? [previous] : [];
+        const next = Array.isArray(previous)
+          ? previous
+          : previous
+            ? [previous]
+            : [];
         next.push(value);
         return next;
       },
@@ -69,7 +87,8 @@ export function registerModelsCli(program: Command) {
     )
     .action(async (opts, command) => {
       const agent =
-        resolveOptionFromCommand<string>(command, "agent") ?? (opts.agent as string | undefined);
+        resolveOptionFromCommand<string>(command, "agent") ??
+        (opts.agent as string | undefined);
       await runModelsCommand(async () => {
         await modelsStatusCommand(
           {
@@ -106,7 +125,8 @@ export function registerModelsCli(program: Command) {
     .argument("<model>", "Model id or alias")
     .action(async (model: string) => {
       await runModelsCommand(async () => {
-        const { modelsSetImageCommand } = await import("../commands/models/set-image.js");
+        const { modelsSetImageCommand } =
+          await import("../commands/models/set-image.js");
         await modelsSetImageCommand(model, defaultRuntime);
       });
     });
@@ -120,7 +140,8 @@ export function registerModelsCli(program: Command) {
     .option("--plain", "Plain output", false)
     .action(async (opts) => {
       await runModelsCommand(async () => {
-        const { modelsAliasesListCommand } = await import("../commands/models/aliases.js");
+        const { modelsAliasesListCommand } =
+          await import("../commands/models/aliases.js");
         await modelsAliasesListCommand(opts, defaultRuntime);
       });
     });
@@ -132,7 +153,8 @@ export function registerModelsCli(program: Command) {
     .argument("<model>", "Model id or alias")
     .action(async (alias: string, model: string) => {
       await runModelsCommand(async () => {
-        const { modelsAliasesAddCommand } = await import("../commands/models/aliases.js");
+        const { modelsAliasesAddCommand } =
+          await import("../commands/models/aliases.js");
         await modelsAliasesAddCommand(alias, model, defaultRuntime);
       });
     });
@@ -143,12 +165,15 @@ export function registerModelsCli(program: Command) {
     .argument("<alias>", "Alias name")
     .action(async (alias: string) => {
       await runModelsCommand(async () => {
-        const { modelsAliasesRemoveCommand } = await import("../commands/models/aliases.js");
+        const { modelsAliasesRemoveCommand } =
+          await import("../commands/models/aliases.js");
         await modelsAliasesRemoveCommand(alias, defaultRuntime);
       });
     });
 
-  const fallbacks = models.command("fallbacks").description("Manage model fallback list");
+  const fallbacks = models
+    .command("fallbacks")
+    .description("Manage model fallback list");
 
   fallbacks
     .command("list")
@@ -157,7 +182,8 @@ export function registerModelsCli(program: Command) {
     .option("--plain", "Plain output", false)
     .action(async (opts) => {
       await runModelsCommand(async () => {
-        const { modelsFallbacksListCommand } = await import("../commands/models/fallbacks.js");
+        const { modelsFallbacksListCommand } =
+          await import("../commands/models/fallbacks.js");
         await modelsFallbacksListCommand(opts, defaultRuntime);
       });
     });
@@ -168,7 +194,8 @@ export function registerModelsCli(program: Command) {
     .argument("<model>", "Model id or alias")
     .action(async (model: string) => {
       await runModelsCommand(async () => {
-        const { modelsFallbacksAddCommand } = await import("../commands/models/fallbacks.js");
+        const { modelsFallbacksAddCommand } =
+          await import("../commands/models/fallbacks.js");
         await modelsFallbacksAddCommand(model, defaultRuntime);
       });
     });
@@ -179,7 +206,8 @@ export function registerModelsCli(program: Command) {
     .argument("<model>", "Model id or alias")
     .action(async (model: string) => {
       await runModelsCommand(async () => {
-        const { modelsFallbacksRemoveCommand } = await import("../commands/models/fallbacks.js");
+        const { modelsFallbacksRemoveCommand } =
+          await import("../commands/models/fallbacks.js");
         await modelsFallbacksRemoveCommand(model, defaultRuntime);
       });
     });
@@ -189,7 +217,8 @@ export function registerModelsCli(program: Command) {
     .description("Clear all fallback models")
     .action(async () => {
       await runModelsCommand(async () => {
-        const { modelsFallbacksClearCommand } = await import("../commands/models/fallbacks.js");
+        const { modelsFallbacksClearCommand } =
+          await import("../commands/models/fallbacks.js");
         await modelsFallbacksClearCommand(defaultRuntime);
       });
     });
@@ -258,12 +287,21 @@ export function registerModelsCli(program: Command) {
     .option("--no-probe", "Skip live probes; list free candidates only")
     .option("--yes", "Accept defaults without prompting", false)
     .option("--no-input", "Disable prompts (use defaults)")
-    .option("--set-default", "Set agents.defaults.model to the first selection", false)
-    .option("--set-image", "Set agents.defaults.imageModel to the first image selection", false)
+    .option(
+      "--set-default",
+      "Set agents.defaults.model to the first selection",
+      false,
+    )
+    .option(
+      "--set-image",
+      "Set agents.defaults.imageModel to the first image selection",
+      false,
+    )
     .option("--json", "Output JSON", false)
     .action(async (opts) => {
       await runModelsCommand(async () => {
-        const { modelsScanCommand } = await import("../commands/models/scan.js");
+        const { modelsScanCommand } =
+          await import("../commands/models/scan.js");
         await modelsScanCommand(opts, defaultRuntime);
       });
     });
@@ -292,7 +330,8 @@ export function registerModelsCli(program: Command) {
     .description("Interactive auth helper (provider auth or paste token)")
     .action(async () => {
       await runModelsCommand(async () => {
-        const { modelsAuthAddCommand } = await import("../commands/models/auth.js");
+        const { modelsAuthAddCommand } =
+          await import("../commands/models/auth.js");
         await modelsAuthAddCommand({}, defaultRuntime);
       });
     });
@@ -302,10 +341,15 @@ export function registerModelsCli(program: Command) {
     .description("Run a provider plugin auth flow (OAuth/API key)")
     .option("--provider <id>", "Provider id registered by a plugin")
     .option("--method <id>", "Provider auth method id")
-    .option("--set-default", "Apply the provider's default model recommendation", false)
+    .option(
+      "--set-default",
+      "Apply the provider's default model recommendation",
+      false,
+    )
     .action(async (opts) => {
       await runModelsCommand(async () => {
-        const { modelsAuthLoginCommand } = await import("../commands/models/auth.js");
+        const { modelsAuthLoginCommand } =
+          await import("../commands/models/auth.js");
         await modelsAuthLoginCommand(
           {
             provider: opts.provider as string | undefined,
@@ -324,7 +368,8 @@ export function registerModelsCli(program: Command) {
     .option("--yes", "Skip confirmation", false)
     .action(async (opts) => {
       await runModelsCommand(async () => {
-        const { modelsAuthSetupTokenCommand } = await import("../commands/models/auth.js");
+        const { modelsAuthSetupTokenCommand } =
+          await import("../commands/models/auth.js");
         await modelsAuthSetupTokenCommand(
           {
             provider: opts.provider as string | undefined,
@@ -344,14 +389,20 @@ export function registerModelsCli(program: Command) {
       "--expires-in <duration>",
       "Optional expiry duration (e.g. 365d, 12h). Stored as absolute expiresAt.",
     )
+    .option(
+      "--token <value>",
+      'Token value. Use "-" to read from stdin. Falls back to OPENCLAW_PASTE_TOKEN env var or interactive prompt.',
+    )
     .action(async (opts) => {
       await runModelsCommand(async () => {
-        const { modelsAuthPasteTokenCommand } = await import("../commands/models/auth.js");
+        const { modelsAuthPasteTokenCommand } =
+          await import("../commands/models/auth.js");
         await modelsAuthPasteTokenCommand(
           {
             provider: opts.provider as string | undefined,
             profileId: opts.profileId as string | undefined,
             expiresIn: opts.expiresIn as string | undefined,
+            token: opts.token as string | undefined,
           },
           defaultRuntime,
         );
@@ -360,11 +411,14 @@ export function registerModelsCli(program: Command) {
 
   auth
     .command("login-github-copilot")
-    .description("Login to GitHub Copilot via GitHub device flow (TTY required)")
+    .description(
+      "Login to GitHub Copilot via GitHub device flow (TTY required)",
+    )
     .option("--yes", "Overwrite existing profile without prompting", false)
     .action(async (opts) => {
       await runModelsCommand(async () => {
-        const { modelsAuthLoginCommand } = await import("../commands/models/auth.js");
+        const { modelsAuthLoginCommand } =
+          await import("../commands/models/auth.js");
         await modelsAuthLoginCommand(
           {
             provider: "github-copilot",
@@ -376,7 +430,9 @@ export function registerModelsCli(program: Command) {
       });
     });
 
-  const order = auth.command("order").description("Manage per-agent auth profile order overrides");
+  const order = auth
+    .command("order")
+    .description("Manage per-agent auth profile order overrides");
 
   order
     .command("get")
@@ -386,9 +442,11 @@ export function registerModelsCli(program: Command) {
     .option("--json", "Output JSON", false)
     .action(async (opts, command) => {
       const agent =
-        resolveOptionFromCommand<string>(command, "agent") ?? (opts.agent as string | undefined);
+        resolveOptionFromCommand<string>(command, "agent") ??
+        (opts.agent as string | undefined);
       await runModelsCommand(async () => {
-        const { modelsAuthOrderGetCommand } = await import("../commands/models/auth-order.js");
+        const { modelsAuthOrderGetCommand } =
+          await import("../commands/models/auth-order.js");
         await modelsAuthOrderGetCommand(
           {
             provider: opts.provider as string,
@@ -408,9 +466,11 @@ export function registerModelsCli(program: Command) {
     .argument("<profileIds...>", "Auth profile ids (e.g. anthropic:default)")
     .action(async (profileIds: string[], opts, command) => {
       const agent =
-        resolveOptionFromCommand<string>(command, "agent") ?? (opts.agent as string | undefined);
+        resolveOptionFromCommand<string>(command, "agent") ??
+        (opts.agent as string | undefined);
       await runModelsCommand(async () => {
-        const { modelsAuthOrderSetCommand } = await import("../commands/models/auth-order.js");
+        const { modelsAuthOrderSetCommand } =
+          await import("../commands/models/auth-order.js");
         await modelsAuthOrderSetCommand(
           {
             provider: opts.provider as string,
@@ -424,14 +484,18 @@ export function registerModelsCli(program: Command) {
 
   order
     .command("clear")
-    .description("Clear per-agent auth order override (fall back to config/round-robin)")
+    .description(
+      "Clear per-agent auth order override (fall back to config/round-robin)",
+    )
     .requiredOption("--provider <name>", "Provider id (e.g. anthropic)")
     .option("--agent <id>", "Agent id (default: configured default agent)")
     .action(async (opts, command) => {
       const agent =
-        resolveOptionFromCommand<string>(command, "agent") ?? (opts.agent as string | undefined);
+        resolveOptionFromCommand<string>(command, "agent") ??
+        (opts.agent as string | undefined);
       await runModelsCommand(async () => {
-        const { modelsAuthOrderClearCommand } = await import("../commands/models/auth-order.js");
+        const { modelsAuthOrderClearCommand } =
+          await import("../commands/models/auth-order.js");
         await modelsAuthOrderClearCommand(
           {
             provider: opts.provider as string,
