@@ -1,10 +1,15 @@
-import { ensureAuthProfileStore, listProfilesForProvider } from "openclaw/plugin-sdk/agent-runtime";
-import { definePluginEntry, type ProviderAuthContext } from "openclaw/plugin-sdk/plugin-entry";
+import {
+  ensureAuthProfileStore,
+  listProfilesForProvider,
+} from "openclaw/plugin-sdk/agent-runtime";
+import {
+  definePluginEntry,
+  type ProviderAuthContext,
+} from "openclaw/plugin-sdk/plugin-entry";
 import { coerceSecretRef } from "openclaw/plugin-sdk/provider-auth";
 import { githubCopilotLoginCommand } from "openclaw/plugin-sdk/provider-auth-login";
 import { PROVIDER_ID, resolveCopilotForwardCompatModel } from "./models.js";
 import {
-  COPILOT_EDITOR_HEADERS,
   DEFAULT_COPILOT_API_BASE_URL,
   ENTERPRISE_COPILOT_API_BASE_URL,
   isGitHubPAT,
@@ -15,7 +20,10 @@ import { fetchCopilotUsage } from "./usage.js";
 const COPILOT_ENV_VARS = ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"];
 const COPILOT_XHIGH_MODEL_IDS = ["gpt-5.2", "gpt-5.2-codex"] as const;
 
-function resolveFirstGithubToken(params: { agentDir?: string; env: NodeJS.ProcessEnv }): {
+function resolveFirstGithubToken(params: {
+  agentDir?: string;
+  env: NodeJS.ProcessEnv;
+}): {
   githubToken: string;
   hasProfile: boolean;
 } {
@@ -24,7 +32,10 @@ function resolveFirstGithubToken(params: { agentDir?: string; env: NodeJS.Proces
   });
   const hasProfile = listProfilesForProvider(authStore, PROVIDER_ID).length > 0;
   const envToken =
-    params.env.COPILOT_GITHUB_TOKEN ?? params.env.GH_TOKEN ?? params.env.GITHUB_TOKEN ?? "";
+    params.env.COPILOT_GITHUB_TOKEN ??
+    params.env.GH_TOKEN ??
+    params.env.GITHUB_TOKEN ??
+    "";
   const githubToken = envToken.trim();
   if (githubToken || !hasProfile) {
     return { githubToken, hasProfile };
@@ -42,7 +53,11 @@ function resolveFirstGithubToken(params: { agentDir?: string; env: NodeJS.Proces
   const tokenRef = coerceSecretRef(profile.tokenRef);
   if (tokenRef?.source === "env" && tokenRef.id.trim()) {
     return {
-      githubToken: (params.env[tokenRef.id] ?? process.env[tokenRef.id] ?? "").trim(),
+      githubToken: (
+        params.env[tokenRef.id] ??
+        process.env[tokenRef.id] ??
+        ""
+      ).trim(),
       hasProfile,
     };
   }
@@ -59,14 +74,23 @@ async function runGitHubCopilotAuth(ctx: ProviderAuthContext) {
   );
 
   if (!process.stdin.isTTY) {
-    await ctx.prompter.note("GitHub Copilot login requires an interactive TTY.", "GitHub Copilot");
+    await ctx.prompter.note(
+      "GitHub Copilot login requires an interactive TTY.",
+      "GitHub Copilot",
+    );
     return { profiles: [] };
   }
 
   try {
-    await githubCopilotLoginCommand({ yes: true, profileId: "github-copilot:github" }, ctx.runtime);
+    await githubCopilotLoginCommand(
+      { yes: true, profileId: "github-copilot:github" },
+      ctx.runtime,
+    );
   } catch (err) {
-    await ctx.prompter.note(`GitHub Copilot login failed: ${String(err)}`, "GitHub Copilot");
+    await ctx.prompter.note(
+      `GitHub Copilot login failed: ${String(err)}`,
+      "GitHub Copilot",
+    );
     return { profiles: [] };
   }
 
