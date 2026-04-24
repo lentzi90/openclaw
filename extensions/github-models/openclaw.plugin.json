@@ -1,0 +1,26 @@
+{
+  "id": "github-models",
+  "enabledByDefault": true,
+  "providers": ["github-models"],
+  "autoEnableWhenConfiguredProviders": ["github-models"],
+  "providerAuthEnvVars": {
+    "github-models": ["GITHUB_MODELS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]
+  },
+  "providerAuthChoices": [
+    {
+      "provider": "github-models",
+      "method": "api-key",
+      "choiceId": "github-models",
+      "choiceLabel": "GitHub Models",
+      "choiceHint": "Fine-grained PAT with Models: Read permission",
+      "groupId": "github",
+      "groupLabel": "GitHub",
+      "groupHint": "GitHub Models inference API"
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@openclaw/github-models",
+  "version": "2026.4.20",
+  "private": true,
+  "description": "OpenClaw GitHub Models inference API provider plugin",
+  "type": "module",
+  "devDependencies": {
+    "@openclaw/plugin-sdk": "workspace:*"
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
